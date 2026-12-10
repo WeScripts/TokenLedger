@@ -1,6 +1,7 @@
+import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { Flame, Gauge, Layers, Play, Zap } from 'lucide-react';
-import type { GuardrailAlert, LedgerEntry } from '../../types';
+import { Flame, Gauge, Layers, Play, Search, X, Zap } from 'lucide-react';
+import type { GuardrailAlert, LedgerEntry, LlmProvider } from '../../types';
 import { computeBurnRateSummary, formatUsd } from '../../lib/cost';
 import { Badge, Button, Card } from '../../components/ui';
 
@@ -13,17 +14,53 @@ export function OverviewPanel({
   alerts: GuardrailAlert[];
   onSimulate: () => void;
 }) {
-  const summary = computeBurnRateSummary(entries);
+  const [search, setSearch] = useState('');
+  const [providerFilter, setProviderFilter] = useState<LlmProvider | 'all'>('all');
+  const [channelFilter, setChannelFilter] = useState<string>('all');
 
-  const chartData = [...entries]
+  const uniqueChannels = useMemo(
+    () => Array.from(new Set(entries.map((e) => e.channel))).sort(),
+    [entries]
+  );
+
+  const filteredEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((e) => {
+      if (providerFilter !== 'all' && e.provider !== providerFilter) return false;
+      if (channelFilter !== 'all' && e.channel !== channelFilter) return false;
+      if (q) {
+        const hay = `${e.channel} ${e.agent} ${e.provider} ${e.model}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [entries, providerFilter, channelFilter, search]);
+
+  const summary = computeBurnRateSummary(filteredEntries);
+
+  const providerTotals = useMemo(() => {
+    const map = new Map<LlmProvider, { count: number; cost: number }>();
+    for (const e of entries) {
+      const curr = map.get(e.provider) || { count: 0, cost: 0 };
+      curr.count += 1;
+      curr.cost += e.costUsd;
+      map.set(e.provider, curr);
+    }
+    return Array.from(map.entries());
+  }, [entries]);
+
+  const chartData = [...filteredEntries]
     .slice(0, 20)
     .reverse()
     .map((e, idx) => ({
       idx: `#${idx + 1}`,
-      cost: Number((e.costUsd * 100).toFixed(3)), // cents for readable chart
+      cost: Number((e.costUsd * 100).toFixed(3)),
       tokens: e.totalTokens,
       model: e.model,
     }));
+
+  const hasFilters =
+    providerFilter !== 'all' || channelFilter !== 'all' || search.trim().length > 0;
 
   return (
     <div className="space-y-4">
@@ -41,6 +78,80 @@ export function OverviewPanel({
           Simulate Request
         </Button>
       </div>
+
+      {/* Filter Bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-slate-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filter by agent, #channel, or model..."
+            className="h-8.5 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-8 text-xs text-slate-800 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </div>
+
+        <select
+          value={providerFilter}
+          onChange={(e) => setProviderFilter(e.target.value as LlmProvider | 'all')}
+          className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+        >
+          <option value="all">All providers</option>
+          <option value="anthropic">Anthropic</option>
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Gemini</option>
+          <option value="ollama">Ollama</option>
+        </select>
+
+        <select
+          value={channelFilter}
+          onChange={(e) => setChannelFilter(e.target.value)}
+          className="h-8.5 rounded-lg border border-slate-200 bg-white px-2.5 font-mono text-xs text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+        >
+          <option value="all">All channels</option>
+          {uniqueChannels.map((ch) => (
+            <option key={ch} value={ch}>
+              #{ch}
+            </option>
+          ))}
+        </select>
+
+        {hasFilters && (
+          <Button
+            onClick={() => {
+              setSearch('');
+              setProviderFilter('all');
+              setChannelFilter('all');
+            }}
+          >
+            <X className="h-3.5 w-3.5" />
+            Clear
+          </Button>
+        )}
+      </div>
+
+      {/* Provider Breakdown Chips */}
+      {providerTotals.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          {providerTotals.map(([prov, info]) => (
+            <button
+              key={prov}
+              type="button"
+              onClick={() => setProviderFilter((p) => (p === prov ? 'all' : prov))}
+              className={`inline-flex items-center gap-2 rounded-lg border px-2.5 py-1 text-xs transition-colors cursor-pointer ${
+                providerFilter === prov
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300'
+              }`}
+            >
+              <span className="font-mono font-semibold uppercase">{prov}</span>
+              <span className="text-slate-400">·</span>
+              <span>{info.count} req</span>
+              <span className="font-mono font-semibold">{formatUsd(info.cost)}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -117,13 +228,19 @@ export function OverviewPanel({
 
       {/* Live Request Log */}
       <Card className="overflow-hidden">
-        {entries.length === 0 ? (
+        {filteredEntries.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
-            No proxied LLM requests yet. Point an agent to{' '}
-            <code className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">
-              http://localhost:3050
-            </code>{' '}
-            or click <strong>Simulate Request</strong>.
+            {entries.length === 0 ? (
+              <>
+                No proxied LLM requests yet. Point an agent to{' '}
+                <code className="rounded bg-slate-100 px-1.5 py-0.5 dark:bg-slate-800">
+                  http://localhost:3050
+                </code>{' '}
+                or click <strong>Simulate Request</strong>.
+              </>
+            ) : (
+              'No requests match the current filters.'
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -139,7 +256,7 @@ export function OverviewPanel({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
-                {entries.slice(0, 50).map((e) => {
+                {filteredEntries.slice(0, 50).map((e) => {
                   const ctxClass =
                     e.contextFillPct >= 90
                       ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
@@ -150,9 +267,13 @@ export function OverviewPanel({
                   return (
                     <tr key={e.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
                       <td className="px-4 py-2.5">
-                        <div className="font-mono font-semibold text-emerald-700 dark:text-emerald-400">
+                        <button
+                          type="button"
+                          onClick={() => setChannelFilter(e.channel)}
+                          className="font-mono font-semibold text-emerald-700 hover:underline dark:text-emerald-400 cursor-pointer"
+                        >
                           #{e.channel}
-                        </div>
+                        </button>
                         <div className="text-[11px] text-slate-500">{e.agent}</div>
                       </td>
                       <td className="px-4 py-2.5">

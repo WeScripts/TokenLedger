@@ -1,16 +1,16 @@
 {
   "claude-sonnet-4-20250514": {
     "provider": "anthropic",
-    "inputPer1M": 3.0,
-    "outputPer1M": 15.0,
+    "inputPer1M": 3,
+    "outputPer1M": 15,
     "cacheReadPer1M": 0.3,
     "cacheWritePer1M": 3.75,
     "contextWindow": 200000
   },
   "claude-3-7-sonnet-20250219": {
     "provider": "anthropic",
-    "inputPer1M": 3.0,
-    "outputPer1M": 15.0,
+    "inputPer1M": 3,
+    "outputPer1M": 15,
     "cacheReadPer1M": 0.3,
     "cacheWritePer1M": 3.75,
     "contextWindow": 200000
@@ -18,15 +18,15 @@
   "claude-3-5-haiku-20241022": {
     "provider": "anthropic",
     "inputPer1M": 0.8,
-    "outputPer1M": 4.0,
+    "outputPer1M": 4,
     "cacheReadPer1M": 0.08,
-    "cacheWritePer1M": 1.0,
+    "cacheWritePer1M": 1,
     "contextWindow": 200000
   },
   "gpt-4.1": {
     "provider": "openai",
-    "inputPer1M": 2.0,
-    "outputPer1M": 8.0,
+    "inputPer1M": 2,
+    "outputPer1M": 8,
     "cacheReadPer1M": 0.5,
     "contextWindow": 1000000
   },
@@ -39,8 +39,8 @@
   },
   "o3": {
     "provider": "openai",
-    "inputPer1M": 2.0,
-    "outputPer1M": 8.0,
+    "inputPer1M": 2,
+    "outputPer1M": 8,
     "cacheReadPer1M": 0.5,
     "contextWindow": 200000
   },
@@ -54,7 +54,7 @@
   "gemini-2.5-pro": {
     "provider": "gemini",
     "inputPer1M": 1.25,
-    "outputPer1M": 10.0,
+    "outputPer1M": 10,
     "cacheReadPer1M": 0.31,
     "contextWindow": 1000000
   },
@@ -67,9 +67,9 @@
   },
   "ollama-local": {
     "provider": "ollama",
-    "inputPer1M": 0.0,
-    "outputPer1M": 0.0,
-    "cacheReadPer1M": 0.0,
+    "inputPer1M": 0,
+    "outputPer1M": 0,
+    "cacheReadPer1M": 0,
     "contextWindow": 32768
   }
 }
