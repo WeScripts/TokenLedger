@@ -1,0 +1,24 @@
+{
+  "port": 3050,
+  "host": "0.0.0.0",
+  "dataFile": "data/ledger.json",
+  "maxEntries": 1000,
+  "upstreams": {
+    "anthropic": "https://api.anthropic.com",
+    "openai": "https://api.openai.com",
+    "gemini": "https://generativelanguage.googleapis.com",
+    "ollama": "http://localhost:11434"
+  },
+  "relay": {
+    "enabled": false,
+    "url": "http://localhost:3045",
+    "postEveryNRequests": 5
+  },
+  "guardrails": {
+    "hourlyBudgetUsd": 10,
+    "channelBudgetUsd": 5,
+    "loopWindowSeconds": 60,
+    "loopMaxRequests": 15,
+    "enforceHardBlock": false
+  }
+}
